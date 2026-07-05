@@ -10,6 +10,7 @@ from storage_services.types import EmployeeStatus
 from constants.response_constants import (
     EMPLOYEE_LIST_SUCCESS_MESSAGE,
     EMPLOYEE_ONBOARD_SUCCESS_MESSAGE,
+    EMPLOYEE_PROFILE_FETCH_SUCCESS_MESSAGE,
     EMPLOYEE_SEARCH_SUCCESS_MESSAGE,
     SKILL_LIST_SUCCESS_MESSAGE,
 )
@@ -95,6 +96,18 @@ async def list_employees(
         content=APIResponse(
             message=EMPLOYEE_LIST_SUCCESS_MESSAGE,
             data=result.model_dump()
+        ).model_dump()
+    )
+
+@router.get("/employees/{employee_id}", response_model=APIResponse)
+@requires_admin_role()
+async def get_employee_profile(request: Request, employee_id: int):
+    result = admin_service.get_employee_profile(employee_id)
+    return JSONResponse(
+        status_code=fastapi_status.HTTP_200_OK,
+        content=APIResponse(
+            message=EMPLOYEE_PROFILE_FETCH_SUCCESS_MESSAGE,
+            data=result.model_dump(mode="json")
         ).model_dump()
     )
 
