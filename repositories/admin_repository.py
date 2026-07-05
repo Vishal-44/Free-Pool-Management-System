@@ -36,6 +36,21 @@ class AdminRepository(DatabaseService):
                 .first()
             )
 
+    def get_employee_for_offboarding_by_id(self, employee_id: int) -> Employee | None:
+        with self.get_session() as session:
+            return (
+                session.query(Employee)
+                .options(
+                    selectinload(Employee.designation_records)
+                        .joinedload(DesignationRecord.designation)
+                        .joinedload(Designation.department),
+                    selectinload(Employee.project_maps)
+                        .joinedload(ProjectEmployeeMap.project),
+                )
+                .filter(Employee.id == employee_id)
+                .first()
+            )
+
     def get_employee_profile_by_id(self, employee_id: int) -> Employee | None:
         with self.get_session() as session:
             return (
@@ -106,6 +121,21 @@ class AdminRepository(DatabaseService):
             session.add(new_record)
             session.flush()
             return new_record
+
+    def offboard_employee(self, employee_id: int, offboard_at: datetime) -> Employee:
+        with self.get_session() as session:
+            employee = (
+                session.query(Employee)
+                .options(selectinload(Employee.designation_records))
+                .filter(Employee.id == employee_id)
+                .first()
+            )
+
+            employee.status = EmployeeStatus.LEFT
+            employee.end_date = offboard_at
+            employee.current_designation_record.end_date = offboard_at
+            session.flush()
+            return employee
 
     def search_employees(self, query: str, page: int, page_size: int) -> tuple[int, list[Employee]]:
         with self.get_session() as session:

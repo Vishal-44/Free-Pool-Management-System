@@ -1,10 +1,10 @@
-from datetime import datetime
+from datetime import date, datetime, time
 
 from exceptions import AlreadyExistsException, InvalidRequestException, NotFoundException
 from repositories.admin_repository import AdminRepository
 from serializers.admin import (
     EmployeeDesignationChangeRequest, EmployeeDesignationChangeResponse,
-    EmployeeListResponse, EmployeeOnboardRequest, EmployeeOnboardResponse,
+    EmployeeListResponse, EmployeeOffboardResponse, EmployeeOnboardRequest, EmployeeOnboardResponse,
     EmployeeProfileResponse, EmployeeSearchResponse, SkillItem, SkillListResponse,
 )
 from constants.response_constants import EMPLOYEE_ALREADY_EXISTS_MESSAGE, DESIGNATION_NOT_FOUND_MESSAGE
@@ -90,6 +90,41 @@ class AdminService:
             department=new_designation.department.name,
             start_date=new_record.start_date,
             end_date=new_record.end_date,
+        )
+
+    def offboard_employee(
+        self,
+        employee_id: int,
+        end_date: date | None,
+    ) -> EmployeeOffboardResponse:
+        employee = self.admin_repository.get_employee_for_offboarding_by_id(employee_id)
+        if not employee:
+            raise NotFoundException("Employee not found.")
+
+        if employee.status != EmployeeStatus.WORKING:
+            raise InvalidRequestException("Employee must be WORKING to offboard.")
+
+        if not employee.current_designation_record:
+            raise InvalidRequestException("Employee does not have an active designation record.")
+
+        active_project_map = next(
+            (project_map for project_map in employee.project_maps if project_map.end_date is None),
+            None,
+        )
+        if active_project_map:
+            project_name = active_project_map.project.name if active_project_map.project else "a project"
+            raise InvalidRequestException(
+                f"Employee is currently assigned to project '{project_name}' and cannot be offboarded."
+            )
+
+        offboard_at = datetime.combine(end_date, time.min) if end_date else datetime.utcnow()
+        self.admin_repository.offboard_employee(employee.id, offboard_at)
+
+        return EmployeeOffboardResponse(
+            employee_id=employee.id,
+            status=EmployeeStatus.LEFT.value,
+            end_date=offboard_at,
+            closed_active_designation=True,
         )
 
     def search_employees(self, query: str, page: int, page_size: int) -> EmployeeSearchResponse:

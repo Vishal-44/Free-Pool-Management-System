@@ -22,6 +22,13 @@ class EmployeeDesignationChangeResponse(BaseModel):
     start_date: datetime
     end_date: datetime | None
 
+
+class EmployeeOffboardResponse(BaseModel):
+    employee_id: int
+    status: str
+    end_date: datetime
+    closed_active_designation: bool
+
 class EmployeeSearchResult(BaseModel):
     id: int
     name: str

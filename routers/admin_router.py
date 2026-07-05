@@ -1,3 +1,5 @@
+from datetime import date
+
 from fastapi import APIRouter, Query, Request
 from fastapi import status as fastapi_status
 from fastapi.responses import JSONResponse
@@ -10,6 +12,7 @@ from storage_services.types import EmployeeStatus
 from constants.response_constants import (
     EMPLOYEE_LIST_SUCCESS_MESSAGE,
     EMPLOYEE_DESIGNATION_CHANGED_SUCCESS_MESSAGE,
+    EMPLOYEE_OFFBOARD_SUCCESS_MESSAGE,
     EMPLOYEE_ONBOARD_SUCCESS_MESSAGE,
     EMPLOYEE_PROFILE_FETCH_SUCCESS_MESSAGE,
     EMPLOYEE_SEARCH_SUCCESS_MESSAGE,
@@ -108,6 +111,22 @@ async def get_employee_profile(request: Request, employee_id: int):
         status_code=fastapi_status.HTTP_200_OK,
         content=APIResponse(
             message=EMPLOYEE_PROFILE_FETCH_SUCCESS_MESSAGE,
+            data=result.model_dump(mode="json")
+        ).model_dump()
+    )
+
+@router.put("/employees/{employee_id}/offboard", response_model=APIResponse)
+@requires_admin_role()
+async def offboard_employee(
+    request: Request,
+    employee_id: int,
+    end_date: date | None = None,
+):
+    result = admin_service.offboard_employee(employee_id, end_date)
+    return JSONResponse(
+        status_code=fastapi_status.HTTP_200_OK,
+        content=APIResponse(
+            message=EMPLOYEE_OFFBOARD_SUCCESS_MESSAGE,
             data=result.model_dump(mode="json")
         ).model_dump()
     )
