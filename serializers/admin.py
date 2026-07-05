@@ -10,6 +10,18 @@ class EmployeeOnboardResponse(BaseModel):
     email: EmailStr
     password: str
 
+
+class EmployeeDesignationChangeRequest(BaseModel):
+    designation: str
+
+
+class EmployeeDesignationChangeResponse(BaseModel):
+    employee_id: int
+    designation: str
+    department: str
+    start_date: datetime
+    end_date: datetime | None
+
 class EmployeeSearchResult(BaseModel):
     id: int
     name: str
