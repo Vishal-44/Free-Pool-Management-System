@@ -17,6 +17,7 @@ from constants.response_constants import (
     EMPLOYEE_ONBOARD_SUCCESS_MESSAGE,
     EMPLOYEE_PROFILE_FETCH_SUCCESS_MESSAGE,
     EMPLOYEE_SEARCH_SUCCESS_MESSAGE,
+    FREE_POOL_EMPLOYEE_LIST_SUCCESS_MESSAGE,
     SKILL_LIST_SUCCESS_MESSAGE,
 )
 from exceptions import InvalidRequestException
@@ -50,6 +51,25 @@ async def list_skills(
         status_code=fastapi_status.HTTP_200_OK,
         content=APIResponse(
             message=SKILL_LIST_SUCCESS_MESSAGE,
+            data=result.model_dump()
+        ).model_dump()
+    )
+
+@router.get("/pool", response_model=APIResponse)
+@requires_admin_role()
+async def list_free_pool_employees(
+    request: Request,
+    page: int = 1,
+    page_size: int = 10,
+):
+    if page < 1 or page_size < 1:
+        raise InvalidRequestException(INVALID_PAGINATION_MESSAGE)
+
+    result = admin_service.list_free_pool_employees(page=page, page_size=page_size)
+    return JSONResponse(
+        status_code=fastapi_status.HTTP_200_OK,
+        content=APIResponse(
+            message=FREE_POOL_EMPLOYEE_LIST_SUCCESS_MESSAGE,
             data=result.model_dump()
         ).model_dump()
     )
