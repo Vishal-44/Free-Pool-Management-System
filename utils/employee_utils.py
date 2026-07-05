@@ -1,3 +1,5 @@
+from datetime import date
+
 from storage_services.db_models import Employee
 from serializers.admin import (
     EmployeeListItem,
@@ -7,6 +9,7 @@ from serializers.admin import (
     EmployeeProfileResponse,
     EmployeeProfileSkill,
     EmployeeSearchResult,
+    FreePoolEmployeeItem,
 )
 
 
@@ -38,6 +41,33 @@ def to_employee_list_item(employee: Employee) -> EmployeeListItem:
         department=department.name if department else None,
         status=employee.status.value,
         current_project=current_project_map.project.name if current_project_map else None,
+    )
+
+
+def to_free_pool_employee_item(employee: Employee, today: date) -> FreePoolEmployeeItem:
+    designation_record = employee.current_designation_record
+    designation = designation_record.designation if designation_record else None
+    department = designation.department if designation else None
+
+    latest_completed_project_map = max(
+        (m for m in employee.project_maps if m.end_date is not None),
+        key=lambda m: m.end_date,
+        default=None,
+    )
+    pool_started_at = (
+        latest_completed_project_map.end_date
+        if latest_completed_project_map
+        else employee.start_date
+    )
+    days_in_pool = max((today - pool_started_at.date()).days, 0)
+
+    return FreePoolEmployeeItem(
+        id=employee.id,
+        name=employee.name,
+        email=employee.email,
+        designation=designation.name if designation else None,
+        department=department.name if department else None,
+        days_in_pool=days_in_pool,
     )
 
 

@@ -80,6 +80,22 @@ class EmployeeListResponse(BaseModel):
     items: list[EmployeeListItem]
 
 
+class FreePoolEmployeeItem(BaseModel):
+    id: int
+    name: str
+    email: EmailStr
+    designation: str | None
+    department: str | None
+    days_in_pool: int
+
+
+class FreePoolEmployeeListResponse(BaseModel):
+    total: int
+    page: int
+    page_size: int
+    items: list[FreePoolEmployeeItem]
+
+
 class EmployeeProfileSkill(BaseModel):
     id: int
     name: str

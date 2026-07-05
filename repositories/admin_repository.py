@@ -223,6 +223,36 @@ class AdminRepository(DatabaseService):
             )
             return total, employees
 
+    def list_free_pool_employees(
+        self,
+        page: int,
+        page_size: int,
+    ) -> tuple[int, list[Employee]]:
+        with self.get_session() as session:
+            base = (
+                session.query(Employee)
+                .options(
+                    selectinload(Employee.designation_records)
+                        .joinedload(DesignationRecord.designation)
+                        .joinedload(Designation.department),
+                    selectinload(Employee.project_maps)
+                        .joinedload(ProjectEmployeeMap.project),
+                )
+                .filter(Employee.status == EmployeeStatus.WORKING)
+                .filter(
+                    ~Employee.project_maps.any(ProjectEmployeeMap.end_date.is_(None))
+                )
+            )
+
+            total = base.count()
+            employees = (
+                base.order_by(Employee.id)
+                    .offset((page - 1) * page_size)
+                    .limit(page_size)
+                    .all()
+            )
+            return total, employees
+
     def list_skills(
         self,
         domain: str | None,

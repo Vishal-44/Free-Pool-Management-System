@@ -9,4 +9,5 @@ EMPLOYEE_DESIGNATION_CHANGED_SUCCESS_MESSAGE = "Employee designation changed suc
 EMPLOYEE_OFFBOARD_SUCCESS_MESSAGE = "Employee offboarded successfully."
 EMPLOYEE_SEARCH_SUCCESS_MESSAGE = "Employees fetched successfully."
 EMPLOYEE_LIST_SUCCESS_MESSAGE = "Employees listed successfully."
+FREE_POOL_EMPLOYEE_LIST_SUCCESS_MESSAGE = "Free pool employees listed successfully."
 SKILL_LIST_SUCCESS_MESSAGE = "Skills listed successfully."

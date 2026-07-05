@@ -12,6 +12,7 @@ from serializers.admin import (
     EmployeeBulkOnboardResponse, EmployeeDesignationChangeRequest, EmployeeDesignationChangeResponse,
     EmployeeListResponse, EmployeeOffboardResponse, EmployeeOnboardRequest, EmployeeOnboardResponse,
     EmployeeProfileResponse, EmployeeSearchResponse, SkillItem, SkillListResponse,
+    FreePoolEmployeeListResponse,
 )
 from constants.response_constants import EMPLOYEE_ALREADY_EXISTS_MESSAGE, DESIGNATION_NOT_FOUND_MESSAGE
 from storage_services.types import EmployeeStatus
@@ -20,6 +21,7 @@ from utils.employee_utils import (
     to_employee_list_item,
     to_employee_profile_response,
     to_employee_search_result,
+    to_free_pool_employee_item,
 )
 
 class AdminService:
@@ -261,6 +263,19 @@ class AdminService:
         )
         items = [to_employee_list_item(e) for e in employees]
         return EmployeeListResponse(total=total, page=page, page_size=page_size, items=items)
+
+    def list_free_pool_employees(
+        self,
+        page: int,
+        page_size: int,
+    ) -> FreePoolEmployeeListResponse:
+        total, employees = self.admin_repository.list_free_pool_employees(
+            page=page,
+            page_size=page_size,
+        )
+        today = datetime.utcnow().date()
+        items = [to_free_pool_employee_item(e, today) for e in employees]
+        return FreePoolEmployeeListResponse(total=total, page=page, page_size=page_size, items=items)
 
     def list_skills(
         self,
