@@ -15,7 +15,7 @@ from serializers.admin import (
     FreePoolEmployeeListResponse,
 )
 from constants.response_constants import EMPLOYEE_ALREADY_EXISTS_MESSAGE, DESIGNATION_NOT_FOUND_MESSAGE
-from storage_services.types import EmployeeStatus
+from storage_services.types import EmployeeSkillLevel, EmployeeStatus
 from utils.password_utils import generate_random_password
 from utils.employee_utils import (
     to_employee_list_item,
@@ -266,10 +266,23 @@ class AdminService:
 
     def list_free_pool_employees(
         self,
+        skill: list[str] | None,
+        skill_level: list[EmployeeSkillLevel] | None,
         page: int,
         page_size: int,
     ) -> FreePoolEmployeeListResponse:
+        skills = [s.strip() for s in skill if s and s.strip()] if skill else None
+        skill_levels = skill_level if skill_level else None
+
+        if skill_levels and not skills:
+            raise InvalidRequestException("skill is required when skill_level is provided.")
+
+        if skills and skill_levels and len(skills) != len(skill_levels):
+            raise InvalidRequestException("Each skill must have exactly one matching skill_level.")
+
         total, employees = self.admin_repository.list_free_pool_employees(
+            skills=skills,
+            skill_levels=skill_levels,
             page=page,
             page_size=page_size,
         )

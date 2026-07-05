@@ -7,7 +7,7 @@ from storage_services.db_models import (
     Certification, Department, Designation, DesignationRecord, Employee,
     EmployeeCertificationMap, EmployeeSkillMap, ProjectEmployeeMap, Skill,
 )
-from storage_services.types import EmployeeStatus
+from storage_services.types import EmployeeSkillLevel, EmployeeStatus
 from serializers.admin import EmployeeOnboardRequest
 
 class AdminRepository(DatabaseService):
@@ -225,6 +225,8 @@ class AdminRepository(DatabaseService):
 
     def list_free_pool_employees(
         self,
+        skills: list[str] | None,
+        skill_levels: list[EmployeeSkillLevel] | None,
         page: int,
         page_size: int,
     ) -> tuple[int, list[Employee]]:
@@ -243,6 +245,19 @@ class AdminRepository(DatabaseService):
                     ~Employee.project_maps.any(ProjectEmployeeMap.end_date.is_(None))
                 )
             )
+
+            if skills:
+                for index, skill in enumerate(skills):
+                    skill_match_subquery = (
+                        session.query(EmployeeSkillMap.employee_id)
+                        .join(EmployeeSkillMap.skill)
+                        .filter(func.lower(Skill.name) == skill.lower())
+                    )
+                    if skill_levels:
+                        skill_match_subquery = skill_match_subquery.filter(
+                            EmployeeSkillMap.skill_level == skill_levels[index]
+                        )
+                    base = base.filter(Employee.id.in_(skill_match_subquery))
 
             total = base.count()
             employees = (
