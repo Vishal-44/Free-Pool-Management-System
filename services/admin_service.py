@@ -1,6 +1,9 @@
-from exceptions import AlreadyExistsException, NotFoundException
+from datetime import datetime
+
+from exceptions import AlreadyExistsException, InvalidRequestException, NotFoundException
 from repositories.admin_repository import AdminRepository
 from serializers.admin import (
+    EmployeeDesignationChangeRequest, EmployeeDesignationChangeResponse,
     EmployeeListResponse, EmployeeOnboardRequest, EmployeeOnboardResponse,
     EmployeeProfileResponse, EmployeeSearchResponse, SkillItem, SkillListResponse,
 )
@@ -47,6 +50,47 @@ class AdminService:
         if not employee:
             raise NotFoundException("Employee not found.")
         return to_employee_profile_response(employee)
+
+    def change_employee_designation(
+        self,
+        employee_id: int,
+        payload: EmployeeDesignationChangeRequest,
+    ) -> EmployeeDesignationChangeResponse:
+        employee = self.admin_repository.get_employee_with_current_designation_by_id(employee_id)
+        if not employee:
+            raise NotFoundException("Employee not found.")
+
+        if employee.status != EmployeeStatus.WORKING:
+            raise InvalidRequestException("Employee must be WORKING to change designation.")
+
+        new_designation = self.admin_repository.get_designation_by_name(payload.designation)
+        if not new_designation:
+            raise NotFoundException(DESIGNATION_NOT_FOUND_MESSAGE)
+
+        current_record = employee.current_designation_record
+        if not current_record:
+            raise InvalidRequestException("Employee does not have an active designation record.")
+
+        if current_record.designation_id == new_designation.id:
+            raise InvalidRequestException("Employee already has this designation.")
+
+        if current_record.designation.department_id != new_designation.department_id:
+            raise InvalidRequestException("New designation must belong to the employee's current department.")
+
+        changed_at = datetime.utcnow()
+        new_record = self.admin_repository.change_employee_designation(
+            employee_id=employee.id,
+            designation_id=new_designation.id,
+            changed_at=changed_at,
+        )
+
+        return EmployeeDesignationChangeResponse(
+            employee_id=employee.id,
+            designation=new_designation.name,
+            department=new_designation.department.name,
+            start_date=new_record.start_date,
+            end_date=new_record.end_date,
+        )
 
     def search_employees(self, query: str, page: int, page_size: int) -> EmployeeSearchResponse:
         total, employees = self.admin_repository.search_employees(query, page, page_size)

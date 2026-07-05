@@ -2,13 +2,14 @@ from fastapi import APIRouter, Query, Request
 from fastapi import status as fastapi_status
 from fastapi.responses import JSONResponse
 
-from serializers.admin import EmployeeOnboardRequest
+from serializers.admin import EmployeeDesignationChangeRequest, EmployeeOnboardRequest
 from serializers.response import APIResponse
 from services.admin_service import AdminService
 from middlewares.authorization import requires_admin_role
 from storage_services.types import EmployeeStatus
 from constants.response_constants import (
     EMPLOYEE_LIST_SUCCESS_MESSAGE,
+    EMPLOYEE_DESIGNATION_CHANGED_SUCCESS_MESSAGE,
     EMPLOYEE_ONBOARD_SUCCESS_MESSAGE,
     EMPLOYEE_PROFILE_FETCH_SUCCESS_MESSAGE,
     EMPLOYEE_SEARCH_SUCCESS_MESSAGE,
@@ -107,6 +108,22 @@ async def get_employee_profile(request: Request, employee_id: int):
         status_code=fastapi_status.HTTP_200_OK,
         content=APIResponse(
             message=EMPLOYEE_PROFILE_FETCH_SUCCESS_MESSAGE,
+            data=result.model_dump(mode="json")
+        ).model_dump()
+    )
+
+@router.put("/employees/{employee_id}/designation", response_model=APIResponse)
+@requires_admin_role()
+async def change_employee_designation(
+    request: Request,
+    employee_id: int,
+    payload: EmployeeDesignationChangeRequest,
+):
+    result = admin_service.change_employee_designation(employee_id, payload)
+    return JSONResponse(
+        status_code=fastapi_status.HTTP_200_OK,
+        content=APIResponse(
+            message=EMPLOYEE_DESIGNATION_CHANGED_SUCCESS_MESSAGE,
             data=result.model_dump(mode="json")
         ).model_dump()
     )

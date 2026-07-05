@@ -23,6 +23,19 @@ class AdminRepository(DatabaseService):
         with self.get_session() as session:
             return session.query(Employee).filter(Employee.email == email).first()
 
+    def get_employee_with_current_designation_by_id(self, employee_id: int) -> Employee | None:
+        with self.get_session() as session:
+            return (
+                session.query(Employee)
+                .options(
+                    selectinload(Employee.designation_records)
+                        .joinedload(DesignationRecord.designation)
+                        .joinedload(Designation.department),
+                )
+                .filter(Employee.id == employee_id)
+                .first()
+            )
+
     def get_employee_profile_by_id(self, employee_id: int) -> Employee | None:
         with self.get_session() as session:
             return (
@@ -62,7 +75,37 @@ class AdminRepository(DatabaseService):
     
     def get_designation_by_name(self, name: str) -> Designation | None:
         with self.get_session() as session:
-            return session.query(Designation).filter(Designation.name == name).first()
+            return (
+                session.query(Designation)
+                .options(joinedload(Designation.department))
+                .filter(Designation.name == name)
+                .first()
+            )
+
+    def change_employee_designation(
+        self,
+        employee_id: int,
+        designation_id: int,
+        changed_at: datetime,
+    ) -> DesignationRecord:
+        with self.get_session() as session:
+            employee = (
+                session.query(Employee)
+                .options(selectinload(Employee.designation_records))
+                .filter(Employee.id == employee_id)
+                .first()
+            )
+            current_record = employee.current_designation_record
+            current_record.end_date = changed_at
+
+            new_record = DesignationRecord(
+                employee_id=employee.id,
+                designation_id=designation_id,
+                start_date=changed_at,
+            )
+            session.add(new_record)
+            session.flush()
+            return new_record
 
     def search_employees(self, query: str, page: int, page_size: int) -> tuple[int, list[Employee]]:
         with self.get_session() as session:

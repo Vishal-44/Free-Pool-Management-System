@@ -4,6 +4,7 @@ DESIGNATION_NOT_FOUND_MESSAGE = "Designation not found."
 
 EMPLOYEE_PROFILE_UPDATED_MESSAGE = "Profile updated successfully."
 EMPLOYEE_PROFILE_FETCH_SUCCESS_MESSAGE = "Employee profile fetched successfully."
+EMPLOYEE_DESIGNATION_CHANGED_SUCCESS_MESSAGE = "Employee designation changed successfully."
 EMPLOYEE_SEARCH_SUCCESS_MESSAGE = "Employees fetched successfully."
 EMPLOYEE_LIST_SUCCESS_MESSAGE = "Employees listed successfully."
 SKILL_LIST_SUCCESS_MESSAGE = "Skills listed successfully."
