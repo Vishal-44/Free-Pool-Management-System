@@ -1,4 +1,5 @@
 from pydantic import BaseModel, EmailStr
+from datetime import datetime
 
 class EmployeeOnboardRequest(BaseModel):
     name: str
@@ -38,6 +39,53 @@ class EmployeeListResponse(BaseModel):
     page: int
     page_size: int
     items: list[EmployeeListItem]
+
+
+class EmployeeProfileSkill(BaseModel):
+    id: int
+    name: str
+    domain: str
+    skill_level: str
+
+
+class EmployeeProfileCertification(BaseModel):
+    id: int
+    name: str
+    certification_level: str
+    certificate_url: str | None
+
+
+class EmployeeProfileProject(BaseModel):
+    id: int
+    name: str
+    status: str
+    start_date: datetime | None
+    end_date: datetime | None
+
+
+class EmployeeProfileDesignationHistoryItem(BaseModel):
+    id: int
+    designation: str
+    department: str
+    start_date: datetime
+    end_date: datetime | None
+
+
+class EmployeeProfileResponse(BaseModel):
+    id: int
+    name: str
+    email: EmailStr
+    status: str
+    start_date: datetime
+    end_date: datetime | None
+    image_url: str | None
+    description: str | None
+    current_designation: str | None
+    current_department: str | None
+    skills: list[EmployeeProfileSkill]
+    certifications: list[EmployeeProfileCertification]
+    current_project: EmployeeProfileProject | None
+    designation_history: list[EmployeeProfileDesignationHistoryItem]
 
 
 class SkillItem(BaseModel):

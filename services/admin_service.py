@@ -2,12 +2,16 @@ from exceptions import AlreadyExistsException, NotFoundException
 from repositories.admin_repository import AdminRepository
 from serializers.admin import (
     EmployeeListResponse, EmployeeOnboardRequest, EmployeeOnboardResponse,
-    EmployeeSearchResponse, SkillItem, SkillListResponse,
+    EmployeeProfileResponse, EmployeeSearchResponse, SkillItem, SkillListResponse,
 )
 from constants.response_constants import EMPLOYEE_ALREADY_EXISTS_MESSAGE, DESIGNATION_NOT_FOUND_MESSAGE
 from storage_services.types import EmployeeStatus
 from utils.password_utils import generate_random_password
-from utils.employee_utils import to_employee_list_item, to_employee_search_result
+from utils.employee_utils import (
+    to_employee_list_item,
+    to_employee_profile_response,
+    to_employee_search_result,
+)
 
 class AdminService:
 
@@ -37,6 +41,12 @@ class AdminService:
             email=employee.email,
             password=generated_password
         )
+
+    def get_employee_profile(self, employee_id: int) -> EmployeeProfileResponse:
+        employee = self.admin_repository.get_employee_profile_by_id(employee_id)
+        if not employee:
+            raise NotFoundException("Employee not found.")
+        return to_employee_profile_response(employee)
 
     def search_employees(self, query: str, page: int, page_size: int) -> EmployeeSearchResponse:
         total, employees = self.admin_repository.search_employees(query, page, page_size)

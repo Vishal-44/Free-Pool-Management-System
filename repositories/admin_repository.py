@@ -23,6 +23,25 @@ class AdminRepository(DatabaseService):
         with self.get_session() as session:
             return session.query(Employee).filter(Employee.email == email).first()
 
+    def get_employee_profile_by_id(self, employee_id: int) -> Employee | None:
+        with self.get_session() as session:
+            return (
+                session.query(Employee)
+                .options(
+                    selectinload(Employee.designation_records)
+                        .joinedload(DesignationRecord.designation)
+                        .joinedload(Designation.department),
+                    selectinload(Employee.skill_maps)
+                        .joinedload(EmployeeSkillMap.skill),
+                    selectinload(Employee.certification_maps)
+                        .joinedload(EmployeeCertificationMap.certification),
+                    selectinload(Employee.project_maps)
+                        .joinedload(ProjectEmployeeMap.project),
+                )
+                .filter(Employee.id == employee_id)
+                .first()
+            )
+
     def create_employee(self, payload: EmployeeOnboardRequest, password: str, designation: Designation) -> Employee:
         with self.get_session() as session:
             employee = Employee(
