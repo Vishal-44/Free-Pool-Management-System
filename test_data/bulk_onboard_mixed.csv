@@ -1,6 +1,0 @@
-name,email,designation
-Valid Employee,valid.employee@example.com,Software Developer
-Invalid Email,not-an-email,Software Developer
-Unknown Designation,unknown.designation@example.com,Not A Real Designation
-Missing Designation,missing.designation@example.com,
-Duplicate Employee,valid.employee@example.com,Software Developer
