@@ -8,7 +8,7 @@ from serializers.admin import EmployeeDesignationChangeRequest, EmployeeOnboardR
 from serializers.response import APIResponse
 from services.admin_service import AdminService
 from middlewares.authorization import requires_admin_role
-from storage_services.types import EmployeeStatus
+from storage_services.types import EmployeeSkillLevel, EmployeeStatus
 from constants.response_constants import (
     EMPLOYEE_BULK_ONBOARD_SUCCESS_MESSAGE,
     EMPLOYEE_LIST_SUCCESS_MESSAGE,
@@ -59,13 +59,20 @@ async def list_skills(
 @requires_admin_role()
 async def list_free_pool_employees(
     request: Request,
+    skill: list[str] | None = Query(default=None),
+    skill_level: list[EmployeeSkillLevel] | None = Query(default=None),
     page: int = 1,
     page_size: int = 10,
 ):
     if page < 1 or page_size < 1:
         raise InvalidRequestException(INVALID_PAGINATION_MESSAGE)
 
-    result = admin_service.list_free_pool_employees(page=page, page_size=page_size)
+    result = admin_service.list_free_pool_employees(
+        skill=skill,
+        skill_level=skill_level,
+        page=page,
+        page_size=page_size,
+    )
     return JSONResponse(
         status_code=fastapi_status.HTTP_200_OK,
         content=APIResponse(
