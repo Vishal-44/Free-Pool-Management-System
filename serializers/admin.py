@@ -11,6 +11,26 @@ class EmployeeOnboardResponse(BaseModel):
     password: str
 
 
+class EmployeeBulkOnboardCreatedItem(BaseModel):
+    row_number: int
+    email: EmailStr
+    password: str
+
+
+class EmployeeBulkOnboardFailedItem(BaseModel):
+    row_number: int
+    email: str | None
+    reason: str
+
+
+class EmployeeBulkOnboardResponse(BaseModel):
+    total_rows: int
+    created_count: int
+    failed_count: int
+    created: list[EmployeeBulkOnboardCreatedItem]
+    failed: list[EmployeeBulkOnboardFailedItem]
+
+
 class EmployeeDesignationChangeRequest(BaseModel):
     designation: str
 

@@ -1,6 +1,6 @@
 from datetime import date
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, File, Query, Request, UploadFile
 from fastapi import status as fastapi_status
 from fastapi.responses import JSONResponse
 
@@ -10,6 +10,7 @@ from services.admin_service import AdminService
 from middlewares.authorization import requires_admin_role
 from storage_services.types import EmployeeStatus
 from constants.response_constants import (
+    EMPLOYEE_BULK_ONBOARD_SUCCESS_MESSAGE,
     EMPLOYEE_LIST_SUCCESS_MESSAGE,
     EMPLOYEE_DESIGNATION_CHANGED_SUCCESS_MESSAGE,
     EMPLOYEE_OFFBOARD_SUCCESS_MESSAGE,
@@ -144,6 +145,21 @@ async def change_employee_designation(
         content=APIResponse(
             message=EMPLOYEE_DESIGNATION_CHANGED_SUCCESS_MESSAGE,
             data=result.model_dump(mode="json")
+        ).model_dump()
+    )
+
+@router.post("/employees/bulk-onboard", response_model=APIResponse)
+@requires_admin_role()
+async def bulk_onboard_employees(
+    request: Request,
+    file: UploadFile | None = File(default=None),
+):
+    result = await admin_service.bulk_onboard_employees(file)
+    return JSONResponse(
+        status_code=fastapi_status.HTTP_200_OK,
+        content=APIResponse(
+            message=EMPLOYEE_BULK_ONBOARD_SUCCESS_MESSAGE,
+            data=result.model_dump()
         ).model_dump()
     )
 

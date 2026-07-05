@@ -1,9 +1,15 @@
+import csv
+from io import StringIO
 from datetime import date, datetime, time
+
+from fastapi import UploadFile
+from pydantic import ValidationError
 
 from exceptions import AlreadyExistsException, InvalidRequestException, NotFoundException
 from repositories.admin_repository import AdminRepository
 from serializers.admin import (
-    EmployeeDesignationChangeRequest, EmployeeDesignationChangeResponse,
+    EmployeeBulkOnboardCreatedItem, EmployeeBulkOnboardFailedItem,
+    EmployeeBulkOnboardResponse, EmployeeDesignationChangeRequest, EmployeeDesignationChangeResponse,
     EmployeeListResponse, EmployeeOffboardResponse, EmployeeOnboardRequest, EmployeeOnboardResponse,
     EmployeeProfileResponse, EmployeeSearchResponse, SkillItem, SkillListResponse,
 )
@@ -17,6 +23,9 @@ from utils.employee_utils import (
 )
 
 class AdminService:
+
+    _BULK_ONBOARD_REQUIRED_HEADERS = ["name", "email", "designation"]
+    _CSV_CONTENT_TYPES = {"text/csv", "application/csv", "application/vnd.ms-excel"}
 
     _instance = None
 
@@ -44,6 +53,105 @@ class AdminService:
             email=employee.email,
             password=generated_password
         )
+
+    async def bulk_onboard_employees(self, file: UploadFile | None) -> EmployeeBulkOnboardResponse:
+        rows = await self._parse_bulk_onboard_csv(file)
+        created: list[EmployeeBulkOnboardCreatedItem] = []
+        failed: list[EmployeeBulkOnboardFailedItem] = []
+
+        for row_number, row in rows:
+            email = row.get("email")
+            try:
+                if not row.get("name") or not row.get("email") or not row.get("designation"):
+                    raise InvalidRequestException("name, email, and designation are required.")
+
+                payload = EmployeeOnboardRequest(
+                    name=row.get("name", ""),
+                    email=email or "",
+                    designation=row.get("designation", ""),
+                )
+                onboarded_employee = self.onboard_employee(payload)
+                created.append(
+                    EmployeeBulkOnboardCreatedItem(
+                        row_number=row_number,
+                        email=onboarded_employee.email,
+                        password=onboarded_employee.password,
+                    )
+                )
+            except ValidationError as exc:
+                failed.append(
+                    EmployeeBulkOnboardFailedItem(
+                        row_number=row_number,
+                        email=email,
+                        reason=self._format_validation_error(exc),
+                    )
+                )
+            except (AlreadyExistsException, NotFoundException, InvalidRequestException) as exc:
+                failed.append(
+                    EmployeeBulkOnboardFailedItem(
+                        row_number=row_number,
+                        email=email,
+                        reason=str(exc),
+                    )
+                )
+
+        return EmployeeBulkOnboardResponse(
+            total_rows=len(rows),
+            created_count=len(created),
+            failed_count=len(failed),
+            created=created,
+            failed=failed,
+        )
+
+    async def _parse_bulk_onboard_csv(self, file: UploadFile | None) -> list[tuple[int, dict[str, str]]]:
+        if file is None:
+            raise InvalidRequestException("CSV file is required.")
+
+        filename = file.filename or ""
+        content_type = file.content_type or ""
+        if not filename.lower().endswith(".csv") and content_type not in self._CSV_CONTENT_TYPES:
+            raise InvalidRequestException("Only CSV files are allowed.")
+
+        contents = await file.read()
+        if not contents:
+            raise InvalidRequestException("CSV file is empty.")
+
+        try:
+            decoded_contents = contents.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            raise InvalidRequestException("CSV file must be UTF-8 encoded.")
+
+        try:
+            reader = csv.DictReader(StringIO(decoded_contents), strict=True)
+            if reader.fieldnames != self._BULK_ONBOARD_REQUIRED_HEADERS:
+                raise InvalidRequestException("CSV headers must be exactly: name, email, designation.")
+
+            rows = []
+            for row_number, row in enumerate(reader, start=2):
+                if row.get(None) is not None:
+                    raise InvalidRequestException("CSV rows must contain exactly: name, email, designation.")
+                normalized_row = {
+                    header: (row.get(header) or "").strip()
+                    for header in self._BULK_ONBOARD_REQUIRED_HEADERS
+                }
+                rows.append((row_number, normalized_row))
+        except csv.Error:
+            raise InvalidRequestException("CSV file is malformed.")
+
+        if not rows:
+            raise InvalidRequestException("CSV file is empty.")
+
+        return rows
+
+    def _format_validation_error(self, exc: ValidationError) -> str:
+        errors = exc.errors()
+        if not errors:
+            return "Invalid row data."
+
+        first_error = errors[0]
+        field = ".".join(str(part) for part in first_error.get("loc", []))
+        message = first_error.get("msg", "Invalid value.")
+        return f"{field}: {message}" if field else message
 
     def get_employee_profile(self, employee_id: int) -> EmployeeProfileResponse:
         employee = self.admin_repository.get_employee_profile_by_id(employee_id)
