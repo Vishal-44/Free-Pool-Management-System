@@ -225,6 +225,7 @@ class AdminRepository(DatabaseService):
 
     def list_free_pool_employees(
         self,
+        designation: str | None,
         skills: list[str] | None,
         skill_levels: list[EmployeeSkillLevel] | None,
         page: int,
@@ -245,6 +246,15 @@ class AdminRepository(DatabaseService):
                     ~Employee.project_maps.any(ProjectEmployeeMap.end_date.is_(None))
                 )
             )
+
+            if designation:
+                designation_match_subquery = (
+                    session.query(DesignationRecord.employee_id)
+                    .join(DesignationRecord.designation)
+                    .filter(DesignationRecord.end_date.is_(None))
+                    .filter(func.lower(Designation.name) == designation.lower())
+                )
+                base = base.filter(Employee.id.in_(designation_match_subquery))
 
             if skills:
                 for index, skill in enumerate(skills):
