@@ -59,6 +59,7 @@ async def list_skills(
 @requires_admin_role()
 async def list_free_pool_employees(
     request: Request,
+    designation: str | None = None,
     skill: list[str] | None = Query(default=None),
     skill_level: list[EmployeeSkillLevel] | None = Query(default=None),
     page: int = 1,
@@ -68,6 +69,7 @@ async def list_free_pool_employees(
         raise InvalidRequestException(INVALID_PAGINATION_MESSAGE)
 
     result = admin_service.list_free_pool_employees(
+        designation=designation,
         skill=skill,
         skill_level=skill_level,
         page=page,

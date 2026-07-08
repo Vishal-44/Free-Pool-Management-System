@@ -266,11 +266,13 @@ class AdminService:
 
     def list_free_pool_employees(
         self,
+        designation: str | None,
         skill: list[str] | None,
         skill_level: list[EmployeeSkillLevel] | None,
         page: int,
         page_size: int,
     ) -> FreePoolEmployeeListResponse:
+        designation_filter = designation.strip() if designation and designation.strip() else None
         skills = [s.strip() for s in skill if s and s.strip()] if skill else None
         skill_levels = skill_level if skill_level else None
 
@@ -281,6 +283,7 @@ class AdminService:
             raise InvalidRequestException("Each skill must have exactly one matching skill_level.")
 
         total, employees = self.admin_repository.list_free_pool_employees(
+            designation=designation_filter,
             skills=skills,
             skill_levels=skill_levels,
             page=page,
