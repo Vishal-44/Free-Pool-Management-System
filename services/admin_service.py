@@ -269,12 +269,16 @@ class AdminService:
         designation: str | None,
         skill: list[str] | None,
         skill_level: list[EmployeeSkillLevel] | None,
+        sort: str | None,
+        order: str | None,
         page: int,
         page_size: int,
     ) -> FreePoolEmployeeListResponse:
         designation_filter = designation.strip() if designation and designation.strip() else None
         skills = [s.strip() for s in skill if s and s.strip()] if skill else None
         skill_levels = skill_level if skill_level else None
+        sort_filter = sort.strip().lower() if sort and sort.strip() else None
+        order_filter = order.strip().lower() if order and order.strip() else "asc"
 
         if skill_levels and not skills:
             raise InvalidRequestException("skill is required when skill_level is provided.")
@@ -282,15 +286,29 @@ class AdminService:
         if skills and skill_levels and len(skills) != len(skill_levels):
             raise InvalidRequestException("Each skill must have exactly one matching skill_level.")
 
+        if sort_filter and sort_filter != "days_in_pool":
+            raise InvalidRequestException("sort must be days_in_pool.")
+
+        if order_filter not in {"asc", "desc"}:
+            raise InvalidRequestException("order must be asc or desc.")
+
         total, employees = self.admin_repository.list_free_pool_employees(
             designation=designation_filter,
             skills=skills,
             skill_levels=skill_levels,
             page=page,
             page_size=page_size,
+            paginate=sort_filter != "days_in_pool",
         )
         today = datetime.utcnow().date()
         items = [to_free_pool_employee_item(e, today) for e in employees]
+        if sort_filter == "days_in_pool":
+            if order_filter == "desc":
+                items = sorted(items, key=lambda item: (-item.days_in_pool, item.id))
+            else:
+                items = sorted(items, key=lambda item: (item.days_in_pool, item.id))
+            start = (page - 1) * page_size
+            items = items[start:start + page_size]
         return FreePoolEmployeeListResponse(total=total, page=page, page_size=page_size, items=items)
 
     def list_skills(

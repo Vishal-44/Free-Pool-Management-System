@@ -62,6 +62,8 @@ async def list_free_pool_employees(
     designation: str | None = None,
     skill: list[str] | None = Query(default=None),
     skill_level: list[EmployeeSkillLevel] | None = Query(default=None),
+    sort: str | None = None,
+    order: str | None = None,
     page: int = 1,
     page_size: int = 10,
 ):
@@ -72,6 +74,8 @@ async def list_free_pool_employees(
         designation=designation,
         skill=skill,
         skill_level=skill_level,
+        sort=sort,
+        order=order,
         page=page,
         page_size=page_size,
     )

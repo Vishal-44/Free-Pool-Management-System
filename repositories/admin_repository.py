@@ -230,6 +230,7 @@ class AdminRepository(DatabaseService):
         skill_levels: list[EmployeeSkillLevel] | None,
         page: int,
         page_size: int,
+        paginate: bool = True,
     ) -> tuple[int, list[Employee]]:
         with self.get_session() as session:
             base = (
@@ -270,12 +271,10 @@ class AdminRepository(DatabaseService):
                     base = base.filter(Employee.id.in_(skill_match_subquery))
 
             total = base.count()
-            employees = (
-                base.order_by(Employee.id)
-                    .offset((page - 1) * page_size)
-                    .limit(page_size)
-                    .all()
-            )
+            query = base.order_by(Employee.id)
+            if paginate:
+                query = query.offset((page - 1) * page_size).limit(page_size)
+            employees = query.all()
             return total, employees
 
     def list_skills(
